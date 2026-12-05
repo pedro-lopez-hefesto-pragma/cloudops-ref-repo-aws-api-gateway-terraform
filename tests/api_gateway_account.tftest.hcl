@@ -1,4 +1,4 @@
-# Funcionalidad nueva: api_gateway_account (no crear el ajuste de cuenta / rol externo).
+# Funcionalidad nueva: api_gateway_account (no crear el ajuste de cuenta / rol existente).
 # Sin credenciales ni acceso a AWS: terraform init -backend=false && terraform test
 
 mock_provider "aws" {
@@ -55,7 +55,10 @@ run "b_rol_externo_no_crea_rol_ni_politica" {
   providers = { aws.project = aws.project }
 
   variables {
-    api_gateway_account = { cloudwatch_role_arn = "arn:aws:iam::123456789012:role/shared-apigw-cloudwatch" }
+    api_gateway_account = {
+      create_role         = false
+      cloudwatch_role_arn = "arn:aws:iam::123456789012:role/shared-apigw-cloudwatch"
+    }
   }
 
   assert {
@@ -79,7 +82,10 @@ run "c_rol_externo_sin_logs_igual_configura_la_cuenta" {
         routes     = { "/health" = { integration_type = "MOCK" } }
       }
     }
-    api_gateway_account = { cloudwatch_role_arn = "arn:aws:iam::123456789012:role/shared-apigw-cloudwatch" }
+    api_gateway_account = {
+      create_role         = false
+      cloudwatch_role_arn = "arn:aws:iam::123456789012:role/shared-apigw-cloudwatch"
+    }
   }
 
   assert {
@@ -108,13 +114,14 @@ run "d_sin_logs_y_sin_crear_no_hay_nada" {
   }
 }
 
-run "e_create_false_con_rol_externo_se_rechaza" {
+run "e_create_false_con_rol_existente_se_rechaza" {
   providers = { aws.project = aws.project }
   command   = plan
 
   variables {
     api_gateway_account = {
       create              = false
+      create_role         = false
       cloudwatch_role_arn = "arn:aws:iam::123456789012:role/shared-apigw-cloudwatch"
     }
   }
@@ -127,18 +134,60 @@ run "f_rol_externo_que_no_es_un_arn_se_rechaza" {
   command   = plan
 
   variables {
-    api_gateway_account = { cloudwatch_role_arn = "shared-apigw-cloudwatch" }
+    api_gateway_account = {
+      create_role         = false
+      cloudwatch_role_arn = "shared-apigw-cloudwatch"
+    }
   }
 
   expect_failures = [var.api_gateway_account]
 }
 
-run "g_rol_externo_vacio_se_rechaza" {
+run "g_rol_vacio_se_rechaza" {
   providers = { aws.project = aws.project }
   command   = plan
 
   variables {
-    api_gateway_account = { cloudwatch_role_arn = "" }
+    api_gateway_account = {
+      create_role         = false
+      cloudwatch_role_arn = ""
+    }
+  }
+
+  expect_failures = [var.api_gateway_account]
+}
+
+run "h_create_role_false_sin_arn_se_rechaza" {
+  providers = { aws.project = aws.project }
+  command   = plan
+
+  variables {
+    api_gateway_account = { create_role = false }
+  }
+
+  expect_failures = [var.api_gateway_account]
+}
+
+run "i_create_role_true_con_arn_se_rechaza" {
+  providers = { aws.project = aws.project }
+  command   = plan
+
+  variables {
+    api_gateway_account = { cloudwatch_role_arn = "arn:aws:iam::123456789012:role/shared-apigw-cloudwatch" }
+  }
+
+  expect_failures = [var.api_gateway_account]
+}
+
+run "j_arn_iam_que_no_es_de_rol_se_rechaza" {
+  providers = { aws.project = aws.project }
+  command   = plan
+
+  variables {
+    api_gateway_account = {
+      create_role         = false
+      cloudwatch_role_arn = "arn:aws:iam::123456789012:policy/shared-apigw-cloudwatch"
+    }
   }
 
   expect_failures = [var.api_gateway_account]
