@@ -183,6 +183,44 @@ api_gateway_account = {
 - Con `create = false` el módulo no crea ni el ajuste de cuenta ni el rol. Si hay APIs con logs, el rol de CloudWatch debe estar configurado en la cuenta y región, o la creación del stage falla.
 - Se rechazan: `create_role = false` sin ARN, `create_role = true` con ARN, `create = false` con `create_role = false`, y un ARN que no sea de un rol IAM.
 
+### Method Settings (opcional)
+
+```hcl
+api_config = {
+  hub = {
+    stage_name = "v1"
+
+    method_settings = {
+      all = {
+        # method_path por defecto: "*/*" (todos los métodos)
+        metrics_enabled        = true
+        logging_level          = "ERROR"
+        data_trace_enabled     = false
+        throttling_rate_limit  = 100
+        throttling_burst_limit = 50
+      }
+      create_order = {
+        method_path            = "orders/POST" # {recurso}/{MÉTODO}; con rutas anidadas, trimprefix(<path>, "/") como en la documentación del provider
+        metrics_enabled        = true
+        logging_level          = "ERROR"
+        throttling_rate_limit  = 5
+        throttling_burst_limit = 10
+      }
+    }
+
+    routes = { ... }
+  }
+}
+```
+
+- Sin `method_settings` (por defecto `{}`) no se crea ningún recurso y el plan no cambia.
+- Cada entrada crea un `aws_api_gateway_method_settings` sobre el stage de esa API; la clave del `for_each` es `{api}:{ajuste}`.
+- Un ajuste para un método concreto podría no heredar los valores de `"*/*"` para ese método (no lo verificamos contra AWS): repetí en él los atributos que quieras conservar.
+- Dentro de una API, dos entradas no pueden tener el mismo `method_path` (se pisarían entre sí); el módulo lo rechaza al validar.
+- Los atributos `null` no se envían, salvo el throttling: si no se define, el provider envía `-1` (sin límite a nivel de método) en `throttling_rate_limit` y `throttling_burst_limit` (`Default: -1` en `method_settings.go`, leído en v5.0.0 y v6.75.0).
+- La caché por método no está soportada: el stage del módulo no configura un cache cluster, y sin él API Gateway no activa la caché.
+- `logging_level` distinto de `OFF` requiere el rol de CloudWatch a nivel de cuenta y región (`aws_api_gateway_account`). Con `logs.enabled = true` (por defecto) el módulo crea el log group de ejecución con retención; con `logs.enabled = false`, API Gateway crea por su cuenta `API-Gateway-Execution-Logs_{id}/{stage}` sin retención y fuera de Terraform. `data_trace_enabled = true` guarda en CloudWatch las peticiones y respuestas completas.
+
 ### WAF Integration
 
 ```hcl
@@ -386,6 +424,17 @@ api_config = {
 | `logs` | Configuración de CloudWatch Logs | object | { enabled = true, retention_in_days = 14 } |
 | `waf_web_acl_arn` | ARN de Web ACL WAF existente | string | "" |
 | `resource_policy` | Configuración de Resource Policy | object | { enabled = false } |
+| `method_settings` | Ajustes de métodos del stage (ver más abajo) | map | {} |
+
+### method_settings (por ajuste, dentro de api_config)
+
+| Atributo | Descripción | Tipo | Default |
+|----------|-------------|------|---------|
+| `method_path` | `"*/*"` o `"{recurso}/{MÉTODO}"` | string | "*/*" |
+| `metrics_enabled` | Métricas detalladas | bool | null (no se envía) |
+| `logging_level` | OFF, ERROR o INFO | string | null (no se envía) |
+| `data_trace_enabled` | Guarda peticiones y respuestas completas | bool | null (no se envía) |
+| `throttling_rate_limit` / `throttling_burst_limit` | Throttling del método | number | null (el provider envía -1, sin límite) |
 
 ### logs
 

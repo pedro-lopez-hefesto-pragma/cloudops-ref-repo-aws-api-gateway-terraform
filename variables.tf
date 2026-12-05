@@ -173,6 +173,21 @@ variable "api_config" {
       enabled         = optional(bool, false)
       policy_document = optional(string, "") # JSON policy personalizado (si vacío y enabled=true, usa policy permisivo por defecto)
     }), { enabled = false, policy_document = "" })
+
+    # ========== METHOD SETTINGS (opcional) ==========
+    # Clave: nombre libre del ajuste. Cada entrada crea un aws_api_gateway_method_settings sobre el stage.
+    # method_path: "*/*" (todos los métodos) o "{recurso}/{MÉTODO}", por ejemplo "orders/GET".
+    # Un ajuste para un método concreto podría no heredar los valores de "*/*" (no verificado): repetí los que quieras conservar.
+    # Los atributos null no se envían, salvo throttling: si no se define, el provider envía -1 (sin límite a nivel de método).
+    # La caché por método no está soportada: el stage del módulo no crea un cache cluster.
+    method_settings = optional(map(object({
+      method_path                                = optional(string, "*/*")
+      metrics_enabled                            = optional(bool)
+      logging_level                              = optional(string) # OFF, ERROR, INFO
+      data_trace_enabled                         = optional(bool)
+      throttling_rate_limit                      = optional(number)
+      throttling_burst_limit                     = optional(number)
+    })), {})
   }))
 
   default = {}
@@ -214,6 +229,14 @@ variable "api_config" {
       ])
     ])
     error_message = "integration_type debe ser LAMBDA, VPC_LINK, MOCK o HTTP."
+  }
+
+  validation {
+    condition = alltrue([
+      for key, config in var.api_config :
+      length(distinct([for ms in values(config.method_settings) : ms.method_path])) == length(config.method_settings)
+    ])
+    error_message = "Dentro de cada API, cada entrada de method_settings debe tener un method_path distinto: dos ajustes sobre el mismo método se pisarían entre sí."
   }
 }
 

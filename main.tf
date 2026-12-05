@@ -503,6 +503,30 @@ resource "aws_api_gateway_stage" "this" {
 }
 
 # ========================================================================
+# METHOD SETTINGS (Opcional)
+# Logs de ejecución, métricas y throttling por método. Sin 'method_settings' en
+# api_config no se crea ningún recurso. logging_level distinto de OFF requiere el rol de
+# CloudWatch a nivel de cuenta y región (aws_api_gateway_account).
+# ========================================================================
+resource "aws_api_gateway_method_settings" "this" {
+  provider = aws.project
+  for_each = local.method_settings_map
+
+  rest_api_id = aws_api_gateway_rest_api.this[each.value.api_key].id
+  # Referencia al stage (no a var.api_config[...].stage_name): el método se crea después del stage.
+  stage_name  = aws_api_gateway_stage.this[each.value.api_key].stage_name
+  method_path = each.value.method_path
+
+  settings {
+    metrics_enabled                            = each.value.metrics_enabled
+    logging_level                              = each.value.logging_level
+    data_trace_enabled                         = each.value.data_trace_enabled
+    throttling_rate_limit                      = each.value.throttling_rate_limit
+    throttling_burst_limit                     = each.value.throttling_burst_limit
+  }
+}
+
+# ========================================================================
 # API KEYS
 # ========================================================================
 resource "aws_api_gateway_api_key" "this" {
