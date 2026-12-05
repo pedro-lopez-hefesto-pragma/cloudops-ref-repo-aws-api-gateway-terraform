@@ -411,7 +411,7 @@ resource "aws_api_gateway_deployment" "this" {
 # ========================================================================
 resource "aws_iam_role" "api_gateway_cloudwatch" {
   provider = aws.project
-  count    = local.first_api_with_logs != "" ? 1 : 0
+  count    = var.manage_account_cloudwatch_role && local.first_api_with_logs != "" ? 1 : 0
 
   name = "${local.governance_prefix}-role-apigateway-cloudwatch-${local.first_api_with_logs}"
 
@@ -436,7 +436,7 @@ resource "aws_iam_role" "api_gateway_cloudwatch" {
 
 resource "aws_iam_role_policy" "api_gateway_cloudwatch" {
   provider = aws.project
-  count    = local.first_api_with_logs != "" ? 1 : 0
+  count    = var.manage_account_cloudwatch_role && local.first_api_with_logs != "" ? 1 : 0
 
   name = "${local.governance_prefix}-policy-apigateway-cloudwatch-${local.first_api_with_logs}"
   role = aws_iam_role.api_gateway_cloudwatch[0].id
@@ -463,7 +463,7 @@ resource "aws_iam_role_policy" "api_gateway_cloudwatch" {
 
 resource "aws_api_gateway_account" "this" {
   provider = aws.project
-  count    = local.first_api_with_logs != "" ? 1 : 0
+  count    = var.manage_account_cloudwatch_role && local.first_api_with_logs != "" ? 1 : 0
 
   cloudwatch_role_arn = aws_iam_role.api_gateway_cloudwatch[0].arn
 

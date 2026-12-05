@@ -24,9 +24,8 @@ locals {
       security_policy              = config.security_policy
       endpoint_access_mode         = config.endpoint_access_mode
 
-      # Method settings y rol de CloudWatch de cuenta
-      method_settings                = config.method_settings
-      manage_account_cloudwatch_role = config.manage_account_cloudwatch_role
+      # Method settings
+      method_settings = config.method_settings
 
       # Stage
       stage_name           = config.stage_name
@@ -310,9 +309,10 @@ locals {
   # ========================================================================
   # Obtener la primera key de las APIs que tienen logs habilitados (para el nombre del rol)
   # Esto evita conflictos entre diferentes proyectos Terraform que usen este módulo
-  # Con manage_account_cloudwatch_role = false la API no participa (el rol de cuenta se gestiona fuera).
+  # El flag var.manage_account_cloudwatch_role NO afecta este cálculo (se aplica en el count de los recursos)
+  # para no renombrar el rol existente.
   first_api_with_logs = try(
-    [for k, v in local.api_resources : k if v.logs.enabled && v.manage_account_cloudwatch_role][0],
+    [for k, v in local.api_resources : k if v.logs.enabled][0],
     ""
   )
 
@@ -321,7 +321,7 @@ locals {
   # ========================================================================
   method_settings_map = merge([
     for api_key, api in local.api_resources : {
-      for method_path, settings in api.method_settings : "${api_key}:${method_path}" => merge(settings, {
+      for method_path, settings in api.method_settings : "${api_key}:${trimprefix(method_path, "/")}" => merge(settings, {
         api_key     = api_key
         method_path = trimprefix(method_path, "/")
       })

@@ -14,6 +14,9 @@ module "api_gateway" {
   project     = var.project
   environment = var.environment
 
+  # Opcional (default true). Con false la cuenta ya debe tener configurado el rol de CloudWatch de API Gateway.
+  # manage_account_cloudwatch_role = false
+
   # Configuración de APIs
   api_config = {
     # ====================================================================
@@ -23,12 +26,11 @@ module "api_gateway" {
       description = "API Hub con autenticación mixta"
       stage_name  = "v1"
 
-      # Opcionales (todos con default retrocompatible)
-      endpoint_type                  = "EDGE"
-      name_override                  = "${var.client}-${var.project}-${var.environment}-api-hub-legacy" # adopta una API existente
-      manage_account_cloudwatch_role = false                                                            # el rol de cuenta ya existe fuera del módulo
-      security_policy                = "SecurityPolicy_TLS13_1_2_PFS_PQ_2025_09"
-      endpoint_access_mode           = "BASIC"
+      # Opcionales (todos con default que preserva el comportamiento previo)
+      endpoint_type        = "EDGE"
+      name_override        = "${var.client}-${var.project}-${var.environment}-api-hub-legacy" # adopta una API existente
+      security_policy      = "SecurityPolicy_TLS12_2018_EDGE"                                 # EDGE exige sufijo _EDGE
+      endpoint_access_mode = "BASIC"
 
       method_settings = {
         "*/*" = {

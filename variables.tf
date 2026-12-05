@@ -38,6 +38,12 @@ variable "region" {
   default     = "us-east-1"
 }
 
+variable "manage_account_cloudwatch_role" {
+  type        = bool
+  default     = true
+  description = "Si es false NO se crean el rol de CloudWatch ni aws_api_gateway_account (recurso único por cuenta/región). Con false la cuenta ya debe tener configurado el rol de CloudWatch si se usan access logs o logging_level distinto de OFF."
+}
+
 ############################################################################
 # Variable de Configuración Principal - API Gateway (PC-IAC-002, PC-IAC-010)
 ############################################################################
@@ -80,8 +86,6 @@ variable "api_config" {
     security_policy = optional(string, null)
     # OPCIONAL: BASIC | STRICT. Solo aplica con security_policy "SecurityPolicy_*".
     endpoint_access_mode = optional(string, null)
-    # Con false NO se crean el rol de CloudWatch ni aws_api_gateway_account (recurso único por cuenta/región).
-    manage_account_cloudwatch_role = optional(bool, true)
     # OPCIONAL: ajustes de método por method_path ("*/*" o "recurso/METODO", ej. "accounts/GET").
     method_settings = optional(map(object({
       throttling_rate_limit  = optional(number)
@@ -204,6 +208,32 @@ variable "api_config" {
       contains(["REGIONAL", "EDGE", "PRIVATE"], config.endpoint_type)
     ])
     error_message = "endpoint_type debe ser REGIONAL, EDGE o PRIVATE."
+  }
+
+  validation {
+    condition = alltrue([
+      for key, config in var.api_config :
+      config.name_override == null || length(trimspace(config.name_override)) > 0
+    ])
+    error_message = "name_override no puede ser una cadena vacía o solo espacios."
+  }
+
+  validation {
+    condition = alltrue([
+      for key, config in var.api_config :
+      config.endpoint_type != "EDGE" || config.security_policy == null || !startswith(config.security_policy, "SecurityPolicy_") || endswith(config.security_policy, "_EDGE")
+    ])
+    error_message = "Con endpoint_type EDGE, security_policy 'SecurityPolicy_*' debe terminar en '_EDGE' (ej. SecurityPolicy_TLS12_2018_EDGE)."
+  }
+
+  validation {
+    condition = alltrue(flatten([
+      for key, config in var.api_config : [
+        for path, ms in config.method_settings :
+        path == "*/*" || can(regex("^/?[^ ]+/(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|ANY|\\*)$", path))
+      ]
+    ]))
+    error_message = "method_settings: la key debe ser '*/*' o 'recurso/METODO' (METODO: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, ANY o *)."
   }
 
   validation {

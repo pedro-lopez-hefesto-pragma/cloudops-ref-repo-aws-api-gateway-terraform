@@ -3,7 +3,7 @@
 ############################################################################
 
 terraform {
-  required_version = ">= 1.0.0"
+  required_version = ">= 1.5.0" # optional() con default y startswith()
 
   required_providers {
     aws = {
