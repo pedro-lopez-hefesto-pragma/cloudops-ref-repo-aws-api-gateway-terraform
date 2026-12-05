@@ -145,6 +145,27 @@ api_config = {
 
 > **Nota**: El módulo crea automáticamente el IAM Role necesario para que API Gateway pueda escribir en CloudWatch Logs (`aws_api_gateway_account`).
 
+#### Ajuste de cuenta compartido (opcional)
+
+`aws_api_gateway_account` es un ajuste **único por cuenta y región**: si dos stacks de Terraform lo gestionan, se pisan entre sí (y destruirlo deja el rol en `null` para todos). La variable `api_gateway_account` permite no gestionarlo o usar un rol existente:
+
+```hcl
+# Usar un rol de CloudWatch existente (el módulo no crea rol ni política)
+api_gateway_account = {
+  cloudwatch_role_arn = "arn:aws:iam::123456789012:role/shared-apigw-cloudwatch"
+}
+
+# No gestionar el ajuste de cuenta (ya está configurado por otro stack)
+api_gateway_account = {
+  create = false
+}
+```
+
+- Con el valor por defecto (`{}`) el comportamiento no cambia: el módulo crea el rol, su política y el ajuste de cuenta cuando alguna API tiene `logs.enabled = true`.
+- Con `cloudwatch_role_arn` el módulo no crea el rol IAM ni su política, y el ajuste de cuenta usa ese ARN (se configura aunque ninguna API tenga logs habilitados, para no descartar el rol pedido).
+- Con `create = false` el módulo no crea ni el ajuste de cuenta ni el rol. Si hay APIs con logs, el rol de CloudWatch debe estar configurado en la cuenta y región, o la creación del stage falla.
+- `create = false` junto con `cloudwatch_role_arn` se rechaza al validar.
+
 ### WAF Integration
 
 ```hcl
@@ -322,6 +343,13 @@ api_config = {
 | `project` | Nombre del proyecto (máx 15 chars) | string |
 | `environment` | Ambiente: dev, qa, stg, pdn, prod | string |
 | `region` | Región AWS | string |
+
+### api_gateway_account (opcional)
+
+| Atributo | Descripción | Tipo | Default |
+|----------|-------------|------|---------|
+| `create` | Gestionar `aws_api_gateway_account` y su rol IAM | bool | true |
+| `cloudwatch_role_arn` | ARN de un rol existente (no se crea rol ni política). Incompatible con `create = false` | string | null |
 
 ### api_config
 
