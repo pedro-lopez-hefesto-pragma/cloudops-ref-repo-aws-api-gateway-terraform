@@ -329,6 +329,11 @@ api_config = {
 |----------|-------------|------|---------|
 | `description` | Descripción de la API | string | "API Gateway REST API" |
 | `endpoint_type` | REGIONAL, EDGE, PRIVATE | string | "REGIONAL" |
+| `name_override` | Nombre exacto del REST API (si null: `{client}-{project}-{environment}-api-{key}`) | string | null |
+| `security_policy` | Política TLS del endpoint execute-api (requiere provider >= 6.53.0) | string | null |
+| `endpoint_access_mode` | BASIC o STRICT; requerido si `security_policy` empieza por `SecurityPolicy_` | string | null |
+| `manage_account_cloudwatch_role` | Con `false` no crea el rol de CloudWatch ni `aws_api_gateway_account` (recurso único por cuenta/región) | bool | true |
+| `method_settings` | Mapa `method_path` (`*/*`, `recurso/METODO`) => `throttling_rate_limit`, `throttling_burst_limit`, `metrics_enabled`, `logging_level` (OFF/ERROR/INFO), `data_trace_enabled` | map(object) | {} |
 | `stage_name` | Nombre del stage | string | "v1" |
 | `xray_tracing_enabled` | Habilitar X-Ray | bool | false |
 | `authorizers` | Mapa de authorizers (Cognito/Lambda) | map | {} |
@@ -364,6 +369,7 @@ api_config = {
 | `integration_type` | LAMBDA, VPC_LINK, MOCK, HTTP | string | (requerido) |
 | `authorization` | NONE, COGNITO_USER_POOLS, CUSTOM, AWS_IAM | string | "NONE" |
 | `authorizer_key` | Key del authorizer en el mapa | string | "" |
+| `authorization_scopes` | Scopes OAuth del método (solo efectivo con `COGNITO_USER_POOLS`) | list(string) | [] |
 | `api_key_required` | Requiere API Key | bool | false |
 | `lambda_arn` | ARN de Lambda (si LAMBDA) | string | "" |
 | `backend_url` | URL backend (si VPC_LINK/HTTP) | string | "" |

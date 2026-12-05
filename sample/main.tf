@@ -23,6 +23,25 @@ module "api_gateway" {
       description = "API Hub con autenticación mixta"
       stage_name  = "v1"
 
+      # Opcionales (todos con default retrocompatible)
+      endpoint_type                  = "EDGE"
+      name_override                  = "${var.client}-${var.project}-${var.environment}-api-hub-legacy" # adopta una API existente
+      manage_account_cloudwatch_role = false                                                            # el rol de cuenta ya existe fuera del módulo
+      security_policy                = "SecurityPolicy_TLS13_1_2_PFS_PQ_2025_09"
+      endpoint_access_mode           = "BASIC"
+
+      method_settings = {
+        "*/*" = {
+          throttling_rate_limit  = 100
+          throttling_burst_limit = 50
+          metrics_enabled        = true
+          logging_level          = "ERROR"
+        }
+        "accounts/GET" = {
+          throttling_rate_limit = 20
+        }
+      }
+
       # Authorizers
       authorizers = {
         cognito = {
@@ -59,6 +78,9 @@ module "api_gateway" {
           api_key_required = true
           authorization    = "COGNITO_USER_POOLS"
           authorizer_key   = "cognito"
+
+          # Scopes OAuth exigidos (solo COGNITO_USER_POOLS)
+          authorization_scopes = ["accounts/read"]
         }
 
         # API Key + Cognito - para sync
