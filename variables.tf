@@ -213,7 +213,7 @@ variable "api_config" {
   validation {
     condition = alltrue([
       for key, config in var.api_config :
-      config.name_override == null || length(trimspace(config.name_override)) > 0
+      config.name_override == null ? true : length(trimspace(config.name_override)) > 0
     ])
     error_message = "name_override no puede ser una cadena vacía o solo espacios."
   }
@@ -221,7 +221,7 @@ variable "api_config" {
   validation {
     condition = alltrue([
       for key, config in var.api_config :
-      config.endpoint_type != "EDGE" || config.security_policy == null || !startswith(config.security_policy, "SecurityPolicy_") || endswith(config.security_policy, "_EDGE")
+      config.endpoint_type != "EDGE" || config.security_policy == null ? true : (!startswith(config.security_policy, "SecurityPolicy_") || endswith(config.security_policy, "_EDGE"))
     ])
     error_message = "Con endpoint_type EDGE, security_policy 'SecurityPolicy_*' debe terminar en '_EDGE' (ej. SecurityPolicy_TLS12_2018_EDGE)."
   }
@@ -239,7 +239,7 @@ variable "api_config" {
   validation {
     condition = alltrue([
       for key, config in var.api_config :
-      config.endpoint_access_mode == null || contains(["BASIC", "STRICT"], config.endpoint_access_mode)
+      config.endpoint_access_mode == null ? true : contains(["BASIC", "STRICT"], config.endpoint_access_mode)
     ])
     error_message = "endpoint_access_mode debe ser BASIC o STRICT."
   }
@@ -247,7 +247,7 @@ variable "api_config" {
   validation {
     condition = alltrue([
       for key, config in var.api_config :
-      config.security_policy == null || !startswith(config.security_policy, "SecurityPolicy_") || config.endpoint_access_mode != null
+      config.security_policy == null ? true : (!startswith(config.security_policy, "SecurityPolicy_") || config.endpoint_access_mode != null)
     ])
     error_message = "endpoint_access_mode es requerido cuando security_policy empieza por 'SecurityPolicy_'."
   }
@@ -256,7 +256,7 @@ variable "api_config" {
     condition = alltrue(flatten([
       for key, config in var.api_config : [
         for path, ms in config.method_settings :
-        ms.logging_level == null || contains(["OFF", "ERROR", "INFO"], ms.logging_level)
+        ms.logging_level == null ? true : contains(["OFF", "ERROR", "INFO"], ms.logging_level)
       ]
     ]))
     error_message = "method_settings.logging_level debe ser OFF, ERROR o INFO."
